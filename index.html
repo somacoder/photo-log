@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Photo log from Excel: make a PDF photo report from your captions</title>
+  <meta name="description" content="Match photos to the captions in your Excel or CSV photo log by file name and make PDF photo reports that stay under an email size limit. Runs in your browser; photos are not uploaded.">
+  <link rel="canonical" href="https://somacoder.github.io/photo-log/">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="intro">
+    <h1>Make a PDF photo log from your photos and an Excel caption list</h1>
+    <p>If you already type photo descriptions into a spreadsheet, this page puts each photo and its caption into a PDF for you. Photos are matched to captions by file name and kept in spreadsheet order. Large reports are split into several PDFs, each under the size you choose, so they can be emailed.</p>
+    <p class="privacy"><strong>Your files stay on this computer.</strong> The page reads them and builds the PDF inside this browser tab. Nothing is uploaded.</p>
+  </header>
+
+  <main>
+    <section class="step" aria-labelledby="step1">
+      <h2 id="step1"><span class="n">1</span> Choose the photos and the spreadsheet</h2>
+      <div id="dropzone" class="dropzone">
+        <div class="pick">
+          <label class="button">Choose photos
+            <input id="photos" type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          </label>
+          <label class="button secondary">Choose a folder of photos
+            <input id="folder" type="file" webkitdirectory multiple>
+          </label>
+          <span id="photo-count" class="note">No photos chosen.</span>
+        </div>
+        <div class="pick">
+          <label class="button">Choose spreadsheet (.xlsx or .csv)
+            <input id="sheet-file" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+          </label>
+          <span id="sheet-name" class="note">No spreadsheet chosen.</span>
+        </div>
+        <p class="note">You can also drag the photos and the spreadsheet onto this box. <button id="sample" type="button" class="link">Try it with sample files</button></p>
+      </div>
+    </section>
+
+    <section class="step" aria-labelledby="step2">
+      <h2 id="step2"><span class="n">2</span> Check the matches</h2>
+      <div class="columns">
+        <label id="sheet-choice-label" hidden>Sheet
+          <select id="sheet-choice"></select>
+        </label>
+        <label>Column with photo file names
+          <select id="file-column" disabled></select>
+        </label>
+        <label>Column with captions
+          <select id="caption-column" disabled></select>
+        </label>
+      </div>
+      <div id="summary" class="summary" aria-live="polite"><p>Choose photos and a spreadsheet to see how they match.</p></div>
+      <details id="table-wrap" class="matches" hidden open>
+        <summary>Matched photos and captions (you can edit a caption here; the spreadsheet is not changed)</summary>
+        <table>
+          <thead><tr><th scope="col">#</th><th scope="col">Photo</th><th scope="col">File name</th><th scope="col">Caption</th><th scope="col">Row</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </details>
+    </section>
+
+    <section class="step" aria-labelledby="step3">
+      <h2 id="step3"><span class="n">3</span> Make the PDF</h2>
+      <div class="options">
+        <label>Report title
+          <input id="title" type="text" maxlength="80" value="Photo log">
+        </label>
+        <label>Paper size
+          <select id="page-size">
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+          </select>
+        </label>
+        <label>Keep each PDF under (MB)
+          <input id="max-mb" type="number" min="0.5" max="200" step="0.5" value="7">
+        </label>
+      </div>
+      <p class="note">Email attachments grow by about a third when they are sent. For a 10 MB mail limit, 7 MB per PDF is a safe choice; for Gmail's 25 MB limit, use 18 MB. Here 1 MB means 1,000,000 bytes.</p>
+      <div class="actions">
+        <button id="build" type="button" class="button primary" disabled>Make PDF</button>
+        <button id="cancel" type="button" class="button secondary" hidden>Cancel</button>
+        <progress id="progress" max="1" value="0" hidden></progress>
+        <span id="status" class="note" aria-live="polite"></span>
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <div id="results" class="results" hidden>
+        <h3>Your PDFs</h3>
+        <ul id="downloads"></ul>
+        <p class="note">Check the PDFs before sending them. The photos in the PDF are resized copies; your original files are not changed.</p>
+      </div>
+    </section>
+
+    <section class="help" aria-labelledby="howto">
+      <h2 id="howto">How to set up the spreadsheet</h2>
+      <p>Use one row per photo. One column holds the photo's file name and another holds its caption. Other columns, such as dates or photo numbers, are ignored. The header names do not matter, because you pick the two columns after loading the file.</p>
+      <table class="example">
+        <thead><tr><th>Photo No.</th><th>File name</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>IMG_0412.jpg</td><td>North wall, looking east. Crack above the window header.</td></tr>
+          <tr><td>2</td><td>IMG_0413</td><td>Same crack, close-up with tape measure.</td></tr>
+        </tbody>
+      </table>
+      <p>The file extension is optional, and capital letters do not matter. If the cell contains a full path such as <code>C:\Site\IMG_0412.jpg</code>, only the file name at the end is used. The photos appear in the PDF in the same order as the rows.</p>
+    </section>
+
+    <section class="help" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <h3>Are my photos uploaded?</h3>
+      <p>No. The page reads the files in your browser and builds the PDF there. After the page has loaded, it works without an internet connection.</p>
+      <h3>Which files work?</h3>
+      <p>Photos can be JPEG, PNG or WebP: up to 200 photos per report and 25 MB per photo. iPhone HEIC photos need to be saved as JPEG first. Spreadsheets can be Excel workbooks (.xlsx) or CSV files. Older .xls files need to be saved as .xlsx in Excel first.</p>
+      <h3>What does the PDF look like?</h3>
+      <p>Two photos per page, each with its number, file name and caption underneath, and the report title and page number at the top. A caption can be up to five lines long.</p>
+      <h3>Why are there several PDFs?</h3>
+      <p>Many email systems reject large attachments. The page starts a new PDF whenever the next page would push the current one over your size limit. Photos are never squeezed to lower quality to fit. If a single page with one photo is still too big, the page tells you to raise the limit.</p>
+      <h3>Does it change my photos?</h3>
+      <p>No. The PDF uses copies resized to at most 1600 pixels on the long side, saved as JPEG at quality 90. Photos are turned the right way up using the camera's orientation tag. Location and camera details are not copied into the PDF.</p>
+      <h3>Which characters can captions use?</h3>
+      <p>English and other Western European letters, numbers and common symbols such as °, ±, µ and curly quotes. Other alphabets, such as Greek, Cyrillic or Chinese, are not supported yet. A few symbols are replaced with plain versions, for example ≥ becomes &gt;=.</p>
+      <h3>Can I get a Word document instead?</h3>
+      <p>Not yet. The output is PDF only.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Photo log from Excel, version 0.1. No accounts, cookies or analytics.</p>
+  </footer>
+
+  <script src="photolog.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
