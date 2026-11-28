@@ -397,11 +397,28 @@
     return row.cells.some((cell) => IMAGE_EXTENSION.test(String(cell).trim()));
   }
 
-  // The header is the row just above the first row that names an image, so title rows above the
-  // header are skipped. With no image names to go by, use the first row with two or more filled cells.
+  // A heading for the file-name column, such as "File name" or "Photo". Photo names given without an
+  // extension almost always contain digits (IMG_0412, DSC01234), so a cell with digits is not a heading.
+  function looksLikeHeading(value) {
+    const key = String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    return key !== '' && !/\d/.test(key) && /file|name|photo|image|picture|pic/.test(key);
+  }
+
+  // The header is normally the row just above the first row that names an image, so title rows above
+  // the header are skipped. Rows above that one may still be photos listed without an extension, so
+  // look past rows whose name has digits for a heading in the same column. With no image names to go
+  // by, use the first row with two or more filled cells.
   function findHeader(rows) {
     const firstImage = rows.findIndex(hasImageName);
-    if (firstImage >= 0) return firstImage - 1;
+    if (firstImage >= 0) {
+      const column = rows[firstImage].cells.findIndex((cell) => IMAGE_EXTENSION.test(String(cell).trim()));
+      for (let i = firstImage - 1; i >= 0; i--) {
+        const value = String(rows[i].cells[column] || '');
+        if (looksLikeHeading(value)) return i;
+        if (!/\d/.test(value)) break;
+      }
+      return firstImage - 1;
+    }
     const wide = rows.slice(0, 10).findIndex((row) => row.cells.filter((cell) => String(cell).trim() !== '').length >= 2);
     return wide >= 0 ? wide : 0;
   }
